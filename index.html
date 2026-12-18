@@ -515,8 +515,20 @@ async function dbDeleteRecord(id){
   if (error) throw error;
 }
 async function dbUpdateConfig(updates){
-  const { error } = await sb.from('app_config').upsert({ id:1, ...updates }, { onConflict:'id' });
+  // 1) Coba UPDATE baris id=1
+  const { data, error } = await sb.from('app_config')
+    .update(updates)
+    .eq('id', 1)
+    .select();
+
   if (error) throw error;
+
+  // 2) Jika baris belum ada, lakukan INSERT
+  if (!data || data.length === 0){
+    const { error: insErr } = await sb.from('app_config')
+      .insert({ id: 1, ...updates });
+    if (insErr) throw insErr;
+  }
 }
 async function dbResetAll(){
   const { data:recs } = await sb.from('records').select('id');
